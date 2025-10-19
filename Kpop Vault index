@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>K-Pop Photocard Vault</title>
+<meta name="theme-color" content="#0e1226">
+<style>
+  :root{
+    --bg:#0b0f1f; --bg2:#0e1226; --fg:#e8ebf1; --sub:#b9c0d4;
+    --line:rgba(255,255,255,.12); --card:rgba(255,255,255,.06);
+    --accent:#7aa2ff; --accent2:#b18cff; --ok:#24d17e; --warn:#ffd166;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--fg);font:15px/1.5 system-ui,Segoe UI,Roboto,Arial}
+  .container{max-width:1100px;margin:0 auto;padding:20px}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(11,15,31,.98),rgba(11,15,31,.85));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .hero{display:flex;gap:14px;align-items:center;padding:14px 20px}
+  .logo{width:40px;height:40px;border-radius:10px;background:radial-gradient(80% 80% at 20% 20%,var(--accent2),transparent),radial-gradient(80% 80% at 80% 80%,var(--accent),transparent),#151b38;border:1px solid var(--line);box-shadow:0 6px 40px rgba(122,162,255,.2) inset}
+  h1{font-size:20px;margin:0}
+  .sub{color:var(--sub);font-size:13px;margin-top:2px}
+  .tabs{display:flex;gap:8px;padding:6px 20px 14px;border-top:1px solid var(--line)}
+  .tab{border:1px solid var(--line);background:#0a1024;color:var(--fg);padding:8px 12px;border-radius:999px;cursor:pointer;font-weight:600}
+  .tab.active{outline:2px solid rgba(122,162,255,.35)}
+  .counts{margin-left:auto;color:var(--sub);font-size:13px;display:flex;gap:10px;align-items:center}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+  .wrap{padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:880px){.g2,.g3{grid-template-columns:1fr}}
+  input,select,textarea,button{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0b1226;color:var(--fg);outline:none}
+  textarea{resize:vertical}
+  button{cursor:pointer;font-weight:700}
+  .btn{background:#0b1226}
+  .btn.primary{background:linear-gradient(180deg,#283a77,#1d2750);border-color:#344080}
+  .btn.good{background:linear-gradient(180deg,#1c3b2c,#12261e);border-color:#1d4d36}
+  .btn.warn{background:linear-gradient(180deg,#4f3f1c,#342a12);border-color:#5b4a22}
+  .btn.link{background:transparent;border-color:var(--line)}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .right{margin-left:auto}
+  .muted{color:var(--sub)}
+  .grid-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:980px){.grid-cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:620px){.grid-cards{grid-template-columns:1fr}}
+  .pcard{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;gap:12px;padding:12px}
+  .thumb{width:92px;height:120px;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:linear-gradient(180deg,#0e1535,#141a3e)}
+  .meta small{display:inline-block;margin-right:6px}
+  .row{display:flex;gap:10px;align-items:center}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-right:6px;color:var(--sub)}
+  .price{font-weight:700}
+  .hr{height:1px;background:var(--line);margin:10px 0}
+  .hint{font-size:13px}
+  .footer{opacity:.7;padding:24px 0;text-align:center;border-top:1px solid var(--line);margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <div class="logo"></div>
+    <div>
+      <h1>K-Pop Photocard Vault</h1>
+      <div class="sub">Browse full catalog • Track your collection • Price snapshots</div>
+    </div>
+    <div class="counts right">
+      <span class="badge" id="countAll">All: 0</span>
+      <span class="badge" id="countMine">Mine: 0</span>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="browse">Browse Catalog</button>
+    <button class="tab" data-tab="mine">My Collection</button>
+    <button class="tab" data-tab="add">Add Cards</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="wrap" id="view-browse" style="display:block">
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" placeholder="Search group / member / album / code">
+        <select id="sort">
+          <option value="recent">Sort: Recently Added</option>
+          <option value="member">Sort: Member (A→Z)</option>
+          <option value="group">Sort: Group (A→Z)</option>
+          <option value="album">Sort: Album (A→Z)</option>
+        </select>
+        <button class="btn" id="clearSearch" style="width:auto">Clear</button>
+        <span class="right muted hint">Tip: use short terms like “Hyunjin 5-STAR B”.</span>
+      </div>
+      <div class="hr"></div>
+      <div id="catalogGrid" class="grid-cards"></div>
+    </div>
+  </div>
+
+  <div class="wrap" id="view-mine" style="display:none">
+    <div class="card">
+      <div class="toolbar">
+        <input id="qMine" placeholder="Search my collection">
+        <button class="btn" id="clearMine" style="width:auto">Clear</button>
+        <span class="right muted hint">Add price samples to build low/avg/high.</span>
+      </div>
+      <div class="hr"></div>
+      <div id="mineGrid" class="grid-cards"></div>
+    </div>
+  </div>
+
+  <div class="wrap" id="view-add" style="display:none">
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Add to Catalog</h3>
+        <div class="grid g2">
+          <div><label>Group</label><input id="group"></div>
+          <div><label>Member</label><input id="member"></div>
+          <div><label>Album</label><input id="album"></div>
+          <div><label>Version</label><input id="version" placeholder="A / B / Limited"></div>
+        </div>
+        <div class="grid g2" style="margin-top:8px">
+          <div><label>Variant / Pose</label><input id="variant"></div>
+          <div><label>Card Code</label><input id="code" placeholder="internal id"></div>
+        </div>
+        <div class="grid g2" style="margin-top:8px">
+          <div><label>Attach Photo (scan)</label><input id="photo" type="file" accept="image/*" capture="environment"></div>
+          <div><label>Notes</label><input id="notes" placeholder="holo, pre-order, lucky draw…"></div>
+        </div>
+        <div style="height:8px"></div>
+        <button class="btn primary" id="addCard">➕ Add to Catalog</button>
+        <div class="muted hint" style="margin-top:8px">Later we’ll hook up OCR/vision to auto-suggest matches.</div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Quick Tools</h3>
+        <div class="toolbar" style="margin-bottom:10px">
+          <button class="btn good" id="loadSample" style="width:auto">Load Sample Catalog</button>
+          <button class="btn link" id="exportJson" style="width:auto">Export JSON</button>
+          <input id="importFile" type="file" accept="application/json" style="width:auto">
+        </div>
+        <div class="muted hint">Export/Import includes both the **catalog** and **your collection** (prices & flags).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" id="view-settings" style="display:none">
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Local Data</h3>
+        <div class="toolbar">
+          <button class="btn warn" id="clearLocal" style="width:auto">Clear Local Data</button>
+          <span class="muted hint">Resets catalog & collection stored in this browser.</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:4px 0 10px">Pricing (coming soon)</h3>
+        <div class="muted hint">“Auto Price” will query a serverless endpoint (eBay Browse API) to compute low/avg/high and cache daily.</div>
+      </div>
+    </div>
+    <div class="footer">© 2025 K-Pop Photocard Vault • MVP</div>
+  </div>
+</div>
+
+<script>
+/* ---------- Data Store ---------- */
+const state = JSON.parse(localStorage.getItem('kpop-vault-v2') || '{"catalog":[],"collection":{}}');
+function save(){ localStorage.setItem('kpop-vault-v2', JSON.stringify(state)); updateCounts(); }
+
+function uuid(){ return crypto.randomUUID(); }
+function now(){ return Date.now(); }
+function readFileAsDataURL(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); }); }
+
+/* ---------- Sample Catalog (seed) ---------- */
+const SAMPLE = [
+  // Stray Kids — 5-STAR
+  { group:"Stray Kids", album:"★★★★★ (5-STAR)", version:"A", member:"Hyunjin", variant:"Concept Pose 1", code:"SKZ-5S-A-HYJ-01" },
+  { group:"Stray Kids", album:"★★★★★ (5-STAR)", version:"B", member:"Bang Chan", variant:"Selfie 2", code:"SKZ-5S-B-BC-02" },
+  { group:"Stray Kids", album:"★★★★★ (5-STAR)", version:"A", member:"Felix", variant:"Selfie 1", code:"SKZ-5S-A-FLX-01" },
+  // LE SSERAFIM — UNFORGIVEN
+  { group:"LE SSERAFIM", album:"UNFORGIVEN", version:"Vol.1", member:"Sakura", variant:"Studio Pose", code:"LSF-UF-SAK-01" },
+  { group:"LE SSERAFIM", album:"UNFORGIVEN", version:"Vol.1", member:"Kazuha", variant:"Selfie", code:"LSF-UF-KAZ-02" },
+  // NewJeans — Get Up
+  { group:"NewJeans", album:"Get Up", version:"Bunny", member:"Hanni", variant:"Holo", code:"NJ-GU-HAN-HO1" },
+  { group:"NewJeans", album:"Get Up", version:"Bunny", member:"Minji", variant:"Selfie", code:"NJ-GU-MIN-01" },
+  // IVE — I'VE MINE
+  { group:"IVE", album:"I'VE MINE", version:"A", member:"Wonyoung", variant:"Selfie", code:"IVE-IM-A-WY-01" },
+  { group:"IVE", album:"I'VE MINE", version:"B", member:"Yujin", variant:"Concept", code:"IVE-IM-B-YJ-02" },
+];
+
+/* ---------- Rendering Helpers ---------- */
+function fmt(n){ return "$"+Number(n).toFixed(2); }
+function priceStats(prices){
+  if(!prices || !prices.length) return null;
+  const arr = prices.map(p=>p.v).sort((a,b)=>a-b);
+  const sum = arr.reduce((a,b)=>a+b,0);
+  return { low:arr[0], avg: Math.round((sum/arr.length)*100)/100, high:arr[arr.length-1], n:arr.length };
+}
+function updateCounts(){
+  document.getElementById('countAll').textContent = "All: "+state.catalog.length;
+  const mineCount = Object.values(state.collection).filter(Boolean).length;
+  document.getElementById('countMine').textContent = "Mine: "+mineCount;
+}
+
+/* ---------- Tabs ---------- */
+const views = {
+  browse: document.getElementById('view-browse'),
+  mine: document.getElementById('view-mine'),
+  add: document.getElementById('view-add'),
+  settings: document.getElementById('view-settings')
+};
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const b=e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const tab=b.dataset.tab;
+  Object.entries(views).forEach(([k,el])=> el.style.display = (k===tab)?'block':'none');
+  if(tab==='browse') renderCatalog(); else if(tab==='mine') renderMine();
+});
+
+/* ---------- Catalog Rendering ---------- */
+function renderCatalog(){
+  const q = (document.getElementById('q').value||'').toLowerCase();
+  const sort = document.getElementById('sort').value;
+  const el = document.getElementById('catalogGrid');
+  const arr = state.catalog.slice();
+  // sort
+  arr.sort((a,b)=>{
+    if(sort==='recent') return (b.created_at||0)-(a.created_at||0);
+    const key = sort;
+    return (a[key]||'').localeCompare(b[key]||'');
+  });
+  // filter
+  const rows = arr.filter(c=>{
+    const hay=[c.group,c.member,c.album,c.version,c.variant,c.code].filter(Boolean).join(' ').toLowerCase();
+    return !q || hay.includes(q);
+  });
+
+  el.innerHTML = rows.map(c=>cardHTML(c,true)).join('') || `<div class="muted">No results. Try “Hyunjin” or “NewJeans”.</div>`;
+  wireCardButtons();
+}
+function renderMine(){
+  const q=(document.getElementById('qMine').value||'').toLowerCase();
+  const el=document.getElementById('mineGrid');
+  const rows = state.catalog.filter(c=>!!state.collection[c.id]).filter(c=>{
+    const hay=[c.group,c.member,c.album,c.version,c.variant,c.code].filter(Boolean).join(' ').toLowerCase();
+    return !q || hay.includes(q);
+  });
+  el.innerHTML = rows.map(c=>cardHTML(c,false,true)).join('') || `<div class="muted">You haven’t added any cards yet.</div>`;
+  wireCardButtons();
+}
+
+function cardHTML(c, showActions=true, mine=false){
+  const owned = !!state.collection[c.id];
+  const prices = owned ? state.collection[c.id].prices : [];
+  const s = priceStats(prices);
+  const img = c.photo ? `<img class="thumb" src="${c.photo}" alt="">` : `<div class="thumb" style="display:grid;place-items:center;color:#7a86b5">📷</div>`;
+  return `
+  <div class="pcard" data-id="${c.id}">
+    ${img}
+    <div class="meta" style="flex:1">
+      <div class="row" style="justify-content:space-between">
+        <div><strong>${c.member||'—'}</strong> <span class="pill">${c.group||'—'}</span></div>
+        <small class="muted">${c.code||''}</small>
+      </div>
+      <div class="muted">${c.album||''}${c.version? ' • '+c.version:''}</div>
+      <div class="muted">${c.variant||''}</div>
+      ${c.notes? `<div class="muted">${c.notes}</div>`:''}
+      <div class="hr"></div>
+      <div class="row">
+        <div class="muted">${s? `Low ${fmt(s.low)} • Avg ${fmt(s.avg)} • High ${fmt(s.high)} <span class="muted">(${s.n})</span>` : 'No price samples yet'}</div>
+      </div>
+      ${showActions?`
+      <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+        <input class="priceIn" placeholder="Add price e.g. 7.50" style="max-width:150px">
+        <button class="btn good addPrice" style="width:auto">Add</button>
+        <button class="btn link autoPrice" style="width:auto">Auto (stub)</button>
+        <span class="muted hint">Add → builds stats</span>
+        <span class="right"></span>
+        <button class="btn ${owned?'warn':'primary'} toggleOwn" style="width:auto">${owned?'Remove from':'Add to'} My Collection</button>
+      </div>`:''}
+    </div>
+  </div>`;
+}
+
+function wireCardButtons(){
+  document.querySelectorAll('.pcard .toggleOwn').forEach(b=>{
+    b.onclick=()=>{
+      const id=b.closest('.pcard').dataset.id;
+      toggleOwned(id);
+    };
+  });
+  document.querySelectorAll('.pcard .addPrice').forEach(b=>{
+    b.onclick=()=>{
+      const cardEl=b.closest('.pcard');
+      const id=cardEl.dataset.id;
+      const inp=cardEl.querySelector('.priceIn');
+      const v=parseFloat(inp.value); if(isNaN(v)) return;
+      addPrice(id,v); inp.value='';
+    };
+  });
+  document.querySelectorAll('.pcard .autoPrice').forEach(b=>{
+    b.onclick=()=>{
+      const id=b.closest('.pcard').dataset.id;
+      const c = state.catalog.find(x=>x.id===id);
+      const kw=[c.group,c.album,c.version,c.member,c.variant].filter(Boolean).join(' ');
+      alert(`Auto pricing will search: "${kw}"\n\n(Next step: connect eBay Browse API on a tiny serverless function.)`);
+    };
+  });
+}
+
+/* ---------- Mutations ---------- */
+function addToCatalog(card){
+  card.id = uuid();
+  card.created_at = now();
+  card.photo = card.photo || null;
+  state.catalog.push(card); save();
+  renderCatalog();
+}
+function toggleOwned(cardId){
+  const cur = state.collection[cardId];
+  state.collection[cardId] = cur ? null : { acquired_at: now(), prices: [] };
+  save(); renderCatalog(); renderMine();
+}
+function addPrice(cardId, v){
+  if(!state.collection[cardId]) state.collection[cardId]={ acquired_at: now(), prices: [] };
+  state.collection[cardId].prices.push({ v, t: now() });
+  save(); renderCatalog(); renderMine();
+}
+
+/* ---------- UI Events ---------- */
+document.getElementById('q').oninput = renderCatalog;
+document.getElementById('sort').onchange = renderCatalog;
+document.getElementById('clearSearch').onclick = ()=>{ document.getElementById('q').value=''; renderCatalog(); };
+
+document.getElementById('qMine').oninput = renderMine;
+document.getElementById('clearMine').onclick = ()=>{ document.getElementById('qMine').value=''; renderMine(); };
+
+document.getElementById('addCard').onclick = async ()=>{
+  const card = {
+    group: group.value.trim(), member: member.value.trim(), album: album.value.trim(),
+    version: version.value.trim(), variant: variant.value.trim(), code: code.value.trim(),
+    notes: notes.value.trim(), photo: null
+  };
+  const f=document.getElementById('photo').files?.[0]; if(f) card.photo = await readFileAsDataURL(f);
+  addToCatalog(card);
+  ['group','member','album','version','variant','code','notes','photo'].forEach(id=>document.getElementById(id).value='');
+};
+
+document.getElementById('loadSample').onclick=()=>{
+  const had = state.catalog.length;
+  SAMPLE.forEach(s=>{ state.catalog.push({ ...s, id:uuid(), created_at: now(), photo:null, notes:"" }); });
+  save(); renderCatalog();
+  alert(had? "Sample items added on top of your catalog." : "Sample catalog loaded!");
+};
+
+document.getElementById('exportJson').onclick=()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kpop-vault.json'; a.click();
+};
+
+document.getElementById('importFile').onchange = async (e)=>{
+  const f=e.target.files?.[0]; if(!f) return;
+  try {
+    const txt=await f.text(); const data=JSON.parse(txt);
+    if(data && data.catalog){
+      state.catalog = data.catalog; state.collection = data.collection||{};
+      save(); renderCatalog(); renderMine();
+      alert('Import complete.');
+    } else alert('Invalid file format.');
+  } catch(err){ alert('Import failed: '+err.message); }
+};
+
+document.getElementById('clearLocal').onclick=()=>{
+  if(confirm('This clears the catalog and your collection stored in THIS browser. Continue?')){
+    localStorage.removeItem('kpop-vault-v2'); location.reload();
+  }
+};
+
+/* ---------- Init ---------- */
+if(state.catalog.length===0){
+  // Optional: preload a small sample the first time automatically.
+  SAMPLE.forEach(s=> state.catalog.push({ ...s, id:uuid(), created_at: now(), photo:null, notes:"" }));
+  save();
+}
+updateCounts();
+renderCatalog();
+</script>
+</body>
+</html>
